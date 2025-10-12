@@ -1,0 +1,116 @@
+package com.amiliaresis.namesnatcher
+
+import burp.api.montoya.MontoyaApi
+import burp.api.montoya.core.ByteArray
+import burp.api.montoya.core.Marker
+import burp.api.montoya.http.message.HttpRequestResponse
+import burp.api.montoya.http.message.responses.HttpResponse
+import burp.api.montoya.http.message.requests.HttpRequest
+import burp.api.montoya.http.message.params.HttpParameterType
+import burp.api.montoya.scanner.AuditResult
+import burp.api.montoya.scanner.AuditResult.auditResult
+import burp.api.montoya.scanner.ConsolidationAction
+import burp.api.montoya.scanner.ScanCheck
+import burp.api.montoya.scanner.audit.insertionpoint.AuditInsertionPoint
+import burp.api.montoya.scanner.audit.insertionpoint.AuditInsertionPointType
+import burp.api.montoya.scanner.audit.issues.AuditIssue
+import burp.api.montoya.scanner.audit.issues.AuditIssueSeverity
+import burp.api.montoya.scanner.audit.issues.AuditIssueConfidence
+import kotlin.random.Random
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.io.File
+
+import com.amiliaresis.namesnatcher.*
+
+class NameSnatcherCheck(): ScanCheck {
+
+    internal val _paramLists = HashMap<String, File>()
+
+    override fun activeAudit(baseRequestResponse: HttpRequestResponse, insertionPoint: AuditInsertionPoint): AuditResult {
+        return auditResult(emptyList())
+    }
+
+    override fun passiveAudit(baseRequestResponse: HttpRequestResponse): AuditResult {
+
+        val request = baseRequestResponse.request()
+
+        var dataDirectory = File(_api.persistence().extensionData().getString("DATA_DIRECTORY"), _api.project().name())
+        if (_api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN"))
+            dataDirectory =  File(_api.persistence().extensionData().getString("DATA_DIRECTORY"), _api.project().name() + "/" + request.httpService().host())
+        dataDirectory.mkdirs()
+
+        if (_paramLists["$dataDirectory/path-segments.txt"] == null)
+            _paramLists["$dataDirectory/path-segments.txt"] = File("$dataDirectory/path-segments.txt")
+        
+        val path = request.pathWithoutQuery()
+        path.split("/").forEach { addIfNotExists("$dataDirectory/path-segments.txt", it) }
+
+        for (param in request.parameters()) {
+            when (param.type()) {
+                HttpParameterType.URL -> {
+                    if (_paramLists["$dataDirectory/query-names.txt"] == null)
+                        _paramLists["$dataDirectory/query-names.txt"] = File("$dataDirectory/query-names.txt")
+                    
+                    addIfNotExists("$dataDirectory/query-names.txt", param.name())
+                    break
+                }
+                HttpParameterType.BODY -> {
+                    if (_paramLists["$dataDirectory/urlencoded-names.txt"] == null)
+                        _paramLists["$dataDirectory/urlencoded-names.txt"] = File("$dataDirectory/urlencoded-names.txt")
+                    
+                    addIfNotExists("$dataDirectory/urlencoded-names.txt", param.name())
+                    break
+                }
+                HttpParameterType.JSON -> {
+                    if (_paramLists["$dataDirectory/json-request-fields.txt"] == null)
+                        _paramLists["$dataDirectory/json-request-fields.txt"] = File("$dataDirectory/json-request-fields.txt")
+                    
+                    addIfNotExists("$dataDirectory/json-request-fields.txt", param.name())
+                    break
+                }
+                HttpParameterType.XML -> {
+                    if (_paramLists["$dataDirectory/xml-request-fields.txt"] == null)
+                        _paramLists["$dataDirectory/xml-request-fields"] = File("$dataDirectory/xml-request-fields.txt")
+                    
+                    addIfNotExists("$dataDirectory/xml-request-fields.txt", param.name())
+                    break
+                }
+                HttpParameterType.COOKIE -> {
+                    if (_paramLists["$dataDirectory/cookie-names.txt"] == null)
+                        _paramLists["$dataDirectory/cookie-names.txt"] = File("$dataDirectory/cookie-names.txt")
+                    
+                    addIfNotExists("$dataDirectory/cookie-names.txt", param.name())
+                    break
+                }
+                HttpParameterType.MULTIPART_ATTRIBUTE -> {
+                    if (_paramLists["$dataDirectory/multipart-names.txt"] == null)
+                        _paramLists["$dataDirectory/multipart-names.txt"] = File("$dataDirectory/multipart-names.txt")
+                    
+                    addIfNotExists("$dataDirectory/multipart-names.txt", param.name())
+                    break
+                }
+                else -> {}
+            }
+        }
+        return auditResult(emptyList())
+    }
+
+    override fun consolidateIssues(newIssue: AuditIssue, existingIssue: AuditIssue): ConsolidationAction {
+        return if(existingIssue.baseUrl() == newIssue.baseUrl() && existingIssue.name() == newIssue.name()) ConsolidationAction.KEEP_EXISTING
+        else ConsolidationAction.KEEP_BOTH
+    }
+
+    private fun addIfNotExists(list: String, name: String) {
+        if (name.isEmpty())
+            return
+
+        if (!_paramLists[list]!!.exists())
+            _paramLists[list]!!.createNewFile()
+        
+        if (_paramLists[list]!!.readLines().contains(name.lowercase()))
+            return
+
+        _paramLists[list]!!.appendText(name.lowercase() + "\n")
+    }
+}
