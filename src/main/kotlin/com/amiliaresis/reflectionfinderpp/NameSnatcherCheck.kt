@@ -26,6 +26,7 @@ import com.amiliaresis.namesnatcher.*
 class NameSnatcherCheck(): ScanCheck {
 
     internal val _paramLists = HashMap<String, File>()
+    internal val _interestingParams = NameSnatcher::class.java.getResource("/interesting-params.txt").readText().split("\n")
 
     override fun activeAudit(baseRequestResponse: HttpRequestResponse, insertionPoint: AuditInsertionPoint): AuditResult {
         return auditResult(emptyList())
@@ -34,6 +35,7 @@ class NameSnatcherCheck(): ScanCheck {
     override fun passiveAudit(baseRequestResponse: HttpRequestResponse): AuditResult {
 
         val request = baseRequestResponse.request()
+        val interestingObservedParams = mutableListOf<String>()
 
         var dataDirectory = File(_api.persistence().extensionData().getString("DATA_DIRECTORY"), _api.project().name())
         if (_api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN"))
@@ -59,6 +61,9 @@ class NameSnatcherCheck(): ScanCheck {
         }
 
         for (param in request.parameters()) {
+            if (_interestingParams.contains(param.name().lowercase()) && !interestingObservedParams.contains(param.name().lowercase()))
+                interestingObservedParams.add(param.name().lowercase())
+
             when (param.type()) {
                 HttpParameterType.URL -> {
                     if (_paramLists["$dataDirectory/query-names.txt"] == null)
@@ -105,7 +110,14 @@ class NameSnatcherCheck(): ScanCheck {
                 else -> {}
             }
         }
-        return auditResult(emptyList())
+        
+        if (interestingObservedParams.none())
+            return auditResult(emptyList())
+        
+        return auditResult(AuditIssue.auditIssue("Found interesting parameters", 
+            interestingObservedParams.joinToString(), null, request.url(), 
+            AuditIssueSeverity.INFORMATION, AuditIssueConfidence.FIRM,
+            null, null,	AuditIssueSeverity.INFORMATION, baseRequestResponse))
     }
 
     override fun consolidateIssues(newIssue: AuditIssue, existingIssue: AuditIssue): ConsolidationAction {
@@ -114,9 +126,6 @@ class NameSnatcherCheck(): ScanCheck {
     }
 
     private fun addIfNotExists(list: String, name: String) {
-        if (name.isEmpty())
-            return
-
         if (!_paramLists[list]!!.exists())
             _paramLists[list]!!.createNewFile()
         

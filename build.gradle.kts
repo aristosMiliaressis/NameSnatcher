@@ -19,6 +19,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 }
 
+sourceSets {
+    main {
+        resources {
+            setSrcDirs(listOf("resources"))
+        }
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
 }
