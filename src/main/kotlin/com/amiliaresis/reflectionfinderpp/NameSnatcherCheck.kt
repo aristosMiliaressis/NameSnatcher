@@ -46,6 +46,18 @@ class NameSnatcherCheck(): ScanCheck {
         val path = request.pathWithoutQuery()
         path.split("/").forEach { addIfNotExists("$dataDirectory/path-segments.txt", it) }
 
+        if (_paramLists["$dataDirectory/request-header-names.txt"] == null)
+            _paramLists["$dataDirectory/request-header-names.txt"] = File("$dataDirectory/request-header-names.txt")
+        
+        request.headers().map { it.name() }.forEach { addIfNotExists("$dataDirectory/request-header-names.txt", it) }
+
+        if (baseRequestResponse.hasResponse()) {
+            if (_paramLists["$dataDirectory/response-header-names.txt"] == null)
+                _paramLists["$dataDirectory/response-header-names.txt"] = File("$dataDirectory/response-header-names.txt")
+            
+            baseRequestResponse.response().headers().map { it.name() }.forEach { addIfNotExists("$dataDirectory/response-header-names.txt", it) }
+        }
+
         for (param in request.parameters()) {
             when (param.type()) {
                 HttpParameterType.URL -> {
