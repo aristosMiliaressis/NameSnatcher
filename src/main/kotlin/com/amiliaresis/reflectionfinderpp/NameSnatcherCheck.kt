@@ -141,9 +141,9 @@ class NameSnatcherCheck(): ScanCheck {
         if (!_paramLists[list]!!.exists())
             _paramLists[list]!!.createNewFile()
         
-        if (_paramLists[list]!!.readLines().contains(name.lowercase()))
+        if (_paramLists[list]!!.readLines().contains(name))
             return
 
-        _paramLists[list]!!.appendText(name.lowercase() + "\n")
+        _paramLists[list]!!.appendText(name + "\n")
     }
 }
