@@ -53,13 +53,6 @@ class NameSnatcherCheck(): ScanCheck {
         
         request.headers().map { it.name() }.forEach { addIfNotExists("$dataDirectory/request-header-names.txt", it) }
 
-        if (baseRequestResponse.hasResponse()) {
-            if (_paramLists["$dataDirectory/response-header-names.txt"] == null)
-                _paramLists["$dataDirectory/response-header-names.txt"] = File("$dataDirectory/response-header-names.txt")
-            
-            baseRequestResponse.response().headers().map { it.name() }.forEach { addIfNotExists("$dataDirectory/response-header-names.txt", it) }
-        }
-
         for (param in request.parameters()) {
             if (_interestingParams.contains(param.name().lowercase()) && !interestingObservedParams.contains(param.name().lowercase()))
                 interestingObservedParams.add(param.name().lowercase())
@@ -109,6 +102,25 @@ class NameSnatcherCheck(): ScanCheck {
                 }
                 else -> {}
             }
+        }
+
+        if (baseRequestResponse.hasResponse()) {
+            if (_paramLists["$dataDirectory/response-header-names.txt"] == null)
+                _paramLists["$dataDirectory/response-header-names.txt"] = File("$dataDirectory/response-header-names.txt")
+            
+            baseRequestResponse.response().headers().map { it.name() }.forEach { addIfNotExists("$dataDirectory/response-header-names.txt", it) }
+
+            val responseBody = baseRequestResponse.response().bodyToString()
+           
+            val jsonMatches = Regex("\"([^\"]+)\":").findAll(responseBody)
+            if (_paramLists["$dataDirectory/response-json-fields.txt"] == null && jsonMatches.any())
+                _paramLists["$dataDirectory/response-json-fields.txt"] = File("$dataDirectory/response-json-fields.txt")
+            jsonMatches.forEach { addIfNotExists("$dataDirectory/response-json-fields.txt", it.groups[1]?.value!!)}
+
+            val xmlMatches = Regex("<([^> ]+)[ >]").findAll(responseBody)
+            if (_paramLists["$dataDirectory/response-xml-fields.txt"] == null && xmlMatches.any())
+                _paramLists["$dataDirectory/response-xml-fields.txt"] = File("$dataDirectory/response-xml-fields.txt")
+            xmlMatches.forEach { addIfNotExists("$dataDirectory/response-xml-fields.txt", it.groups[1]?.value!!)}
         }
         
         if (interestingObservedParams.none())
