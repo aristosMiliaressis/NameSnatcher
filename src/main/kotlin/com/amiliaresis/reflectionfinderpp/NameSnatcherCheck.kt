@@ -7,6 +7,7 @@ import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.responses.HttpResponse
 import burp.api.montoya.http.message.requests.HttpRequest
 import burp.api.montoya.http.message.params.HttpParameterType
+import burp.api.montoya.http.message.MimeType
 import burp.api.montoya.scanner.AuditResult
 import burp.api.montoya.scanner.AuditResult.auditResult
 import burp.api.montoya.scanner.ConsolidationAction
@@ -112,15 +113,20 @@ class NameSnatcherCheck(): ScanCheck {
 
             val responseBody = baseRequestResponse.response().bodyToString()
            
-            val jsonMatches = Regex("\"([^\"]+)\":").findAll(responseBody)
-            if (_paramLists["$dataDirectory/response-json-fields.txt"] == null && jsonMatches.any())
-                _paramLists["$dataDirectory/response-json-fields.txt"] = File("$dataDirectory/response-json-fields.txt")
-            jsonMatches.forEach { addIfNotExists("$dataDirectory/response-json-fields.txt", it.groups[1]?.value!!)}
+            if (baseRequestResponse.response().mimeType() == MimeType.JSON) {
+                val jsonMatches = Regex("\"([^\"]+)\":").findAll(responseBody)
+                if (_paramLists["$dataDirectory/response-json-fields.txt"] == null && jsonMatches.any())
+                    _paramLists["$dataDirectory/response-json-fields.txt"] = File("$dataDirectory/response-json-fields.txt")
+                jsonMatches.forEach { addIfNotExists("$dataDirectory/response-json-fields.txt", it.groups[1]?.value!!)}
+            }
 
-            val xmlMatches = Regex("<([^> ]+)[ >]").findAll(responseBody)
-            if (_paramLists["$dataDirectory/response-xml-fields.txt"] == null && xmlMatches.any())
-                _paramLists["$dataDirectory/response-xml-fields.txt"] = File("$dataDirectory/response-xml-fields.txt")
-            xmlMatches.forEach { addIfNotExists("$dataDirectory/response-xml-fields.txt", it.groups[1]?.value!!)}
+            
+            if (baseRequestResponse.response().mimeType() == MimeType.XML) {
+                val xmlMatches = Regex("<([^> ]+)[ >]").findAll(responseBody)
+                if (_paramLists["$dataDirectory/response-xml-fields.txt"] == null && xmlMatches.any())
+                    _paramLists["$dataDirectory/response-xml-fields.txt"] = File("$dataDirectory/response-xml-fields.txt")
+                xmlMatches.forEach { addIfNotExists("$dataDirectory/response-xml-fields.txt", it.groups[1]?.value!!)}
+            }
         }
         
         if (interestingObservedParams.none())

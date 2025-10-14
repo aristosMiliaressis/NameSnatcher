@@ -39,7 +39,7 @@ class SettingsPanel : JFrame() {
         gbc.gridy = 1
         gbc.gridx = 0
         panel.add(organizeByOriginLabel, gbc)
-        val organizeByOriginInput = JCheckBox("", _api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN") ?: false); 
+        val organizeByOriginInput = JCheckBox("", _api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN") ?: true); 
         gbc.gridx = 1
         panel.add(organizeByOriginInput, gbc)
 
