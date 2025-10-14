@@ -132,7 +132,7 @@ class NameSnatcherCheck(): ScanCheck {
         if (interestingObservedParams.none())
             return auditResult(emptyList())
         
-        return auditResult(AuditIssue.auditIssue("Found interesting parameters", 
+        return auditResult(AuditIssue.auditIssue("Found interesting parameters: ${interestingObservedParams.joinToString()}", 
             interestingObservedParams.joinToString(), null, request.url(), 
             AuditIssueSeverity.INFORMATION, AuditIssueConfidence.FIRM,
             null, null,	AuditIssueSeverity.INFORMATION, baseRequestResponse))
