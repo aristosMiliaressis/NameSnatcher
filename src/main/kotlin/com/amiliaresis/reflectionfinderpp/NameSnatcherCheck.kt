@@ -38,9 +38,7 @@ class NameSnatcherCheck(): ScanCheck {
         val request = baseRequestResponse.request()
         val interestingObservedParams = mutableListOf<String>()
 
-        var dataDirectory = File(_api.persistence().extensionData().getString("DATA_DIRECTORY"), _api.project().name())
-        if (_api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN"))
-            dataDirectory =  File(_api.persistence().extensionData().getString("DATA_DIRECTORY"), _api.project().name() + "/" + request.httpService().host())
+        var dataDirectory =  File(_api.persistence().extensionData().getString("DATA_DIRECTORY"), _api.project().name() + "/" + request.httpService().host())
         dataDirectory.mkdirs()
 
         if (_paramLists["$dataDirectory/path-segments.txt"] == null)

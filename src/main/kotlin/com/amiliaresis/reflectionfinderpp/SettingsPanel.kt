@@ -35,21 +35,12 @@ class SettingsPanel : JFrame() {
         gbc.gridx = 1
         panel.add(dceInput, gbc)
 
-        val organizeByOriginLabel = JLabel("Organize By Origin: ", SwingConstants.CENTER); 
         gbc.gridy = 1
-        gbc.gridx = 0
-        panel.add(organizeByOriginLabel, gbc)
-        val organizeByOriginInput = JCheckBox("", _api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN") ?: true); 
-        gbc.gridx = 1
-        panel.add(organizeByOriginInput, gbc)
-
-        gbc.gridy = 2
         gbc.gridx = 1
         val saveBtn = JButton("Save");
         saveBtn.addActionListener {
             try {
                 _api.persistence().extensionData().setString("DATA_DIRECTORY", dceInput.getText());
-                _api.persistence().extensionData().setBoolean("ORGANIZE_BY_ORIGIN", organizeByOriginInput.isSelected);
                 
                 SetDefaultSettings()
             } catch (ex: Exception) {
@@ -68,9 +59,6 @@ class SettingsPanel : JFrame() {
 internal fun SetDefaultSettings() {
     if (_api.persistence().extensionData().getString("DATA_DIRECTORY") == null)
         _api.persistence().extensionData().setString("DATA_DIRECTORY", "/tmp");
-    if (_api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN") == null)
-        _api.persistence().extensionData().setBoolean("ORGANIZE_BY_ORIGIN", false);
    
     _api.logging().logToOutput("> Data Directory: ${_api.persistence().extensionData().getString("DATA_DIRECTORY")}");
-    _api.logging().logToOutput("> Organize By Origin: ${_api.persistence().extensionData().getBoolean("ORGANIZE_BY_ORIGIN")}");
 }
