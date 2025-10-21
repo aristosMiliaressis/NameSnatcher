@@ -16,6 +16,8 @@ redirecturl
 redirect_url
 redirecturi
 redirect_uri
+redirect_to
+redirectto
 redirect
 redir
 next
@@ -25,6 +27,8 @@ returnurl
 return_url
 returnuri
 return_uri
+returnto
+return_to
 jsonp
 _jsonp
 callback
