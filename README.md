@@ -8,3 +8,7 @@ or
 `${DataDirectory}/${Project.Name}/sub1.example.com/path-segments.txt`
 
 
+To Do:
+- Export request/response fields of selected siteMap nodes
+- Add request/response field options
+- Interesting param regex patterns

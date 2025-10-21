@@ -8,6 +8,8 @@ import burp.api.montoya.ui.menu.Menu;
 import burp.api.montoya.ui.menu.MenuItem;
 import javax.swing.SwingUtilities
 
+import com.amiliaresis.namesnatcher.*
+
 internal lateinit var _api: MontoyaApi
 internal var _isUnloaded = false
 
@@ -32,9 +34,11 @@ class NameSnatcher : BurpExtension, ExtensionUnloadingHandler {
                 )
             }
         api.userInterface().menuBar().registerMenu(Menu.menu(name).withMenuItems(settingsItem))
-        SetDefaultSettings()
+        PrintSettings()
 
         api.scanner().registerScanCheck(NameSnatcherCheck())
+        
+        api.userInterface().registerContextMenuItemsProvider(ExportSiteMapNodes())
     }
 
     override fun extensionUnloaded() {
