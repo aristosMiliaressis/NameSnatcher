@@ -24,7 +24,7 @@ import java.io.File
 
 import com.amiliaresis.namesnatcher.*
 
-class NameSnatcherCheck(): ScanCheck {
+class ExportRequestResponseFields(): ScanCheck {
 
     internal val _paramLists = HashMap<String, File>()
     internal val _interestingParams = NameSnatcher::class.java.getResource("/interesting-params.txt").readText().split("\n")

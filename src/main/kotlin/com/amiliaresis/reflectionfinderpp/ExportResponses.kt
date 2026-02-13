@@ -18,19 +18,20 @@ import burp.api.montoya.core.ByteArray
 import javax.swing.JMenuItem
 import java.util.Scanner;
 import java.io.File
+import java.security.MessageDigest
+import java.nio.charset.StandardCharsets
 import kotlin.text.HexFormat
 
 import com.amiliaresis.namesnatcher.*
 
-class ExportSiteMapNodes() : ContextMenuItemsProvider {
+class ExportResponses() : ContextMenuItemsProvider {
     internal val THREADS = 12
-    internal val BASE_PATH = "/tmp/NameSnatcher"
 
     override fun provideMenuItems(event: ContextMenuEvent): List<JMenuItem> {
         val requestResponses = if (event.messageEditorRequestResponse().isPresent) listOf(event.messageEditorRequestResponse().get().requestResponse())
         else event.selectedRequestResponses()
 
-        val cacheRuleEnum = JMenuItem("Export SiteMap Nodes")
+        val cacheRuleEnum = JMenuItem("Export Responses")
 
         cacheRuleEnum.addActionListener {
             for (chunk in requestResponses.shuffled().chunked(requestResponses.size / THREADS + 1)) {
@@ -56,8 +57,12 @@ class ExportSiteMapNodes() : ContextMenuItemsProvider {
     private fun export(requestResponse: HttpRequestResponse) {
         
         val path = requestResponse.request().pathWithoutQuery()
+        if (!requestResponse.hasResponse()) return;
         
-        var responseFile = File(_settings.dataDirectory, path)
+        var outputFile = if (path.split("/").last().contains(".")) "${path.reversed().split(".").drop(1).joinToString(".").reversed()}.${sha1(requestResponse.response().bodyToString())}.${path.split(".").last()}"
+                        else "${path}.${sha1(requestResponse.response().bodyToString())}"
+
+        var responseFile = File(_settings.dataDirectory, outputFile)
         responseFile.getParentFile().mkdirs()
 
         if (_settings.exportRequests) {
@@ -84,5 +89,12 @@ class ExportSiteMapNodes() : ContextMenuItemsProvider {
                 responseHeadersFile.writeText(requestResponse.response().headers().toString())
             }
         }
+    }
+
+    private fun sha1(input: String): String {
+        val bytes = input.toByteArray(StandardCharsets.UTF_8)
+        val md = MessageDigest.getInstance("SHA-1")
+        val digest = md.digest(bytes)
+        return digest.fold("") { str, byte -> str + "%02x".format(byte) }
     }
 }

@@ -36,9 +36,9 @@ class NameSnatcher : BurpExtension, ExtensionUnloadingHandler {
         api.userInterface().menuBar().registerMenu(Menu.menu(name).withMenuItems(settingsItem))
         PrintSettings()
 
-        api.scanner().registerScanCheck(NameSnatcherCheck())
+        api.scanner().registerScanCheck(ExportRequestResponseFields())
         
-        api.userInterface().registerContextMenuItemsProvider(ExportSiteMapNodes())
+        api.userInterface().registerContextMenuItemsProvider(ExportResponses())
     }
 
     override fun extensionUnloaded() {
