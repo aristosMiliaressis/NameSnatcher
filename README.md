@@ -3,12 +3,15 @@ NameSnatcher
 
 simple burp extension to grab request/response field names and store them in organized txt files
 
-`${DataDirectory}/${Project.Name}/path-segments.txt`
-or
-`${DataDirectory}/${Project.Name}/sub1.example.com/path-segments.txt`
+`${DataDirectory}/${Project.Name}/` or `${DataDirectory}/${Project.Name}/sub1.example.com/`
 
-
-To Do:
-- Export request/response fields of selected siteMap nodes
-- Add request/response field options
-- Interesting param regex patterns
+```
+/path-segments.txt
+/request-header-names.txt
+/response-header-names.txt
+/cookie-names.txt
+/urlencoded-names.txt
+/json-request-fields.txt
+/response-json-fields.txt
+/response-xml-fields.txt
+```
