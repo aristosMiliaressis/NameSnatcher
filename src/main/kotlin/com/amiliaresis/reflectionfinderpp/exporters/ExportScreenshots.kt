@@ -1,34 +1,27 @@
 package com.amiliaresis.namesnatcher.exporters
 
 import burp.api.montoya.http.message.HttpRequestResponse
-import burp.api.montoya.http.message.StatusCodeClass
-import burp.api.montoya.http.message.requests.HttpRequest
 import burp.api.montoya.http.message.responses.HttpResponse
-import burp.api.montoya.http.message.params.HttpParameter
-import burp.api.montoya.http.message.params.HttpParameterType
-import burp.api.montoya.http.message.params.ParsedHttpParameter
-import burp.api.montoya.http.HttpService
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider
 import burp.api.montoya.ui.editor.EditorOptions
-import burp.api.montoya.scanner.audit.issues.AuditIssue
-import burp.api.montoya.scanner.audit.issues.AuditIssueSeverity
-import burp.api.montoya.scanner.audit.issues.AuditIssueConfidence
-import burp.api.montoya.sitemap.SiteMapFilter
-import burp.api.montoya.core.ByteArray
-import java.util.Scanner;
-import java.io.File
 import java.security.MessageDigest
 import java.nio.charset.StandardCharsets
 import javax.imageio.ImageIO
 import javax.swing.*
 import java.awt.*
-import java.awt.image.BufferedImage
-import kotlin.text.HexFormat
+import java.io.File
 
 import com.amiliaresis.namesnatcher.*
 
 class ExportScreenshots() : ContextMenuItemsProvider {
+
+    companion object {
+        private const val DIALOG_WIDTH       = 1280
+        private const val DIALOG_HEIGHT      = 900
+        private const val TAB_SELECT_DELAY   = 400
+        private const val RENDER_DELAY_MS    = 2500
+    }
 
     override fun provideMenuItems(event: ContextMenuEvent): List<JMenuItem> {
         val requestResponses = if (event.messageEditorRequestResponse().isPresent) listOf(event.messageEditorRequestResponse().get().requestResponse())
@@ -64,7 +57,7 @@ class ExportScreenshots() : ContextMenuItemsProvider {
         
         screenshotFile.getParentFile().mkdirs()
 
-        captureToFile(response, screenshotFile)
+        captureResponse(response, screenshotFile)
     }
 
     private fun sha1(input: String): String {
@@ -74,83 +67,76 @@ class ExportScreenshots() : ContextMenuItemsProvider {
         return digest.fold("") { str, byte -> str + "%02x".format(byte) }
     }
 
-    // --- Public surface -------------------------------------------------------
-
-    /** Full workflow: render → capture → save. Blocks the calling thread. */
-    fun captureToFile(response: HttpResponse, destination: File) {
-        _api.logging().logToOutput("captureToFile → ${destination.absolutePath}")
-        val latch = java.util.concurrent.CountDownLatch(1)
+    fun captureResponse(response: HttpResponse, outputFile: File) {
         SwingUtilities.invokeLater {
-            renderAndCapture(response) { image ->
-                _api.logging().logToOutput("runCatching")
-                runCatching { save(image, destination) }
-                    .onSuccess { _api.logging().logToOutput("Saved → ${destination.absolutePath}") }
-                    .onFailure { _api.logging().logToError("Save failed: ${it.message}") }
-                latch.countDown()
-            }
-        }
-        latch.await()
-    }
 
-    /**
-     * Low-level: renders the response, invokes [onCapture] on the EDT with the
-     * resulting BufferedImage. The dialog is disposed before the callback fires.
-     * Must be called on the EDT.
-     */
-    fun renderAndCapture(response: HttpResponse, onCapture: (BufferedImage) -> Unit) {
-        _api.logging().logToOutput("renderAndCapture")
+            // 1. Create Burp's built-in response editor (same engine as Repeater's Render tab)
+            val editor = _api.userInterface().createHttpResponseEditor(EditorOptions.READ_ONLY)
+            editor.setResponse(response)
+            val editorComponent = editor.uiComponent()
 
-        require(SwingUtilities.isEventDispatchThread()) {
-            "renderAndCapture must be called on the EDT"
-        }
-
-        val (dialog, editorComponent) = buildRenderDialog(response)
-        dialog.isVisible = true
-
-        // Step 1 — select the Render tab once the peer is realised
-        Timer(TAB_SELECT_DELAY_MS) {
-            if (!selectRenderTab(editorComponent)) {
-                _api.logging().logToOutput("Render tab not found — capturing active tab.")
+            // 2. Place it in a visible dialog — CEF needs a real native window handle
+            val dialog = JDialog(null as Frame?, "Rendering…", false).apply {
+                defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
+                setSize(DIALOG_WIDTH, DIALOG_HEIGHT)
+                layout = BorderLayout()
+                add(editorComponent, BorderLayout.CENTER)
+                add(JLabel("  Rendering response… screenshot will be taken automatically.")
+                    .also { it.border = BorderFactory.createEmptyBorder(4, 8, 4, 8) },
+                    BorderLayout.SOUTH)
+                setLocationRelativeTo(null)
+                isVisible = true
             }
 
-            // Step 2 — wait for CEF to paint, then grab pixels
-            Timer(_settings.getInteger(NameSnatcher.SETTING_SCREENSHOT_RENDER_DELAY_MS)) {
-                val image = grab(editorComponent)
-                dialog.dispose()
-                if (image != null) onCapture(image)
-                else _api.logging().logToError("Capture returned null — component not showing.")
-            }.oneShot()
-        }.oneShot()
-    }
+            // 3. After a short pause, switch to the Render tab, then start the render countdown
+            Timer(TAB_SELECT_DELAY) {
+                selectRenderTab(editorComponent).also { found ->
+                    if (!found) _api.logging().logToOutput("Render tab not found — capturing active tab.")
+                }
 
-    // --- Internal helpers ----------------------------------------------------
+                Timer(RENDER_DELAY_MS) {
+                    runCatching {
+                        check(editorComponent.isShowing) { "Component not visible" }
 
-    private fun buildRenderDialog(response: HttpResponse): Pair<JDialog, Component> {
-        val editor = _api.userInterface()
-            .createHttpResponseEditor(EditorOptions.READ_ONLY)
-            .also { it.setResponse(response) }
+                        val origin = editorComponent.locationOnScreen
+                        val bounds = Rectangle(origin, editorComponent.size)
 
-        val editorComponent = editor.uiComponent()
+                        val robot = Robot()
+                        robot.waitForIdle()                           // flush pending paint events
 
-        val statusLabel = JLabel("  Rendering… screenshot will be captured automatically.")
-            .apply { border = BorderFactory.createEmptyBorder(4, 8, 4, 8) }
+                        val screenshot = robot.createScreenCapture(bounds)
+                        outputFile.parentFile?.mkdirs()
+                        ImageIO.write(screenshot, "png", outputFile)
 
-        val dialog = JDialog(null as Frame?, "Rendering response", false).apply {
-            defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
-            setSize(_settings.getInteger(NameSnatcher.SETTING_SCREENSHOT_WIDTH), _settings.getInteger(NameSnatcher.SETTING_SCREENSHOT_HEIGHT))
-            layout = BorderLayout()
-            add(editorComponent, BorderLayout.CENTER)
-            add(statusLabel,     BorderLayout.SOUTH)
-            setLocationRelativeTo(null)
+                        _api.logging().logToOutput(
+                            "Saved ${outputFile.absolutePath} " +
+                            "(${screenshot.width}×${screenshot.height} px)")
+
+                        // Show confirmation then auto-close
+                        (dialog.contentPane.layout as BorderLayout)
+                            .getLayoutComponent(BorderLayout.SOUTH)
+                            .let { (it as? JLabel)?.text = "  ✓ Saved: ${outputFile.absolutePath}" }
+                        dialog.repaint()
+                        Timer(1500) { dialog.dispose() }.also { it.isRepeats = false; it.start() }
+
+                    }.onFailure { ex ->
+                        _api.logging().logToError("Capture failed: ${ex.message}")
+                        dialog.dispose()
+                        SwingUtilities.invokeLater {
+                            JOptionPane.showMessageDialog(null, ex.message,
+                                "Screenshot Failed", JOptionPane.ERROR_MESSAGE)
+                        }
+                    }
+                }.also { it.isRepeats = false; it.start() }
+
+            }.also { it.isRepeats = false; it.start() }
         }
-
-        return dialog to editorComponent
     }
 
-    /** Walks the component tree and activates the first tab titled "Render". */
+    /** Walks the component tree and activates the tab titled "Render". */
     private fun selectRenderTab(root: Component): Boolean {
         if (root is JTabbedPane) {
-            for (i in 0 until root.tabCount) {
+            repeat(root.tabCount) { i ->
                 if (root.getTitleAt(i).equals("Render", ignoreCase = true)) {
                     root.selectedIndex = i
                     return true
@@ -159,32 +145,4 @@ class ExportScreenshots() : ContextMenuItemsProvider {
         }
         return root is Container && root.components.any { selectRenderTab(it) }
     }
-
-    /**
-     * Uses [Robot] to capture the on-screen pixels occupied by [component].
-     *
-     * Component.paint() is intentionally NOT used here — Burp's Render tab is
-     * backed by a native CEF surface that bypasses Swing's lightweight paint
-     * pipeline, so paint() only captures borders/scrollbars. Robot reads the OS
-     * compositor output and captures native content too.
-     */
-    private fun grab(component: Component): BufferedImage? {
-        if (!component.isShowing) return null
-        return runCatching {
-            val bounds = Rectangle(component.locationOnScreen, component.size)
-            Robot().apply { waitForIdle() }.createScreenCapture(bounds)
-        }.getOrNull()
-    }
-
-    private fun save(image: BufferedImage, destination: File) {
-        destination.parentFile?.mkdirs()
-        ImageIO.write(image, "png", destination)
-    }
-
-    private companion object {
-        const val TAB_SELECT_DELAY_MS = 400
-    }
 }
-
-// Extension to cut the isRepeats boilerplate on every timer
-private fun Timer.oneShot(): Timer = apply { isRepeats = false; start() }
