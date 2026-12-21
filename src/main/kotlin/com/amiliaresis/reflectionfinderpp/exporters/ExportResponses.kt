@@ -87,7 +87,8 @@ class ExportResponses() : ContextMenuItemsProvider {
                 if (!responseHeadersFile.exists()) 
                     responseHeadersFile.createNewFile()
                 
-                responseHeadersFile.writeText(requestResponse.response().headers().toString())
+                responseHeadersFile.writeText(requestResponse.response().headers()
+                    .joinToString("\r\n", postfix = "\r\n") { "${it.name()}: ${it.value()}" })
             }
         }
     }
