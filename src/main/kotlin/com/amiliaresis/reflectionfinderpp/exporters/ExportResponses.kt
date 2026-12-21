@@ -1,5 +1,4 @@
-package com.amiliaresis.namesnatcher
-
+package com.amiliaresis.namesnatcher.exporters
 
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.StatusCodeClass
@@ -31,9 +30,9 @@ class ExportResponses() : ContextMenuItemsProvider {
         val requestResponses = if (event.messageEditorRequestResponse().isPresent) listOf(event.messageEditorRequestResponse().get().requestResponse())
         else event.selectedRequestResponses()
 
-        val cacheRuleEnum = JMenuItem("Export Responses")
+        val exportResponses = JMenuItem("Export Responses")
 
-        cacheRuleEnum.addActionListener {
+        exportResponses.addActionListener {
             for (chunk in requestResponses.shuffled().chunked(requestResponses.size / THREADS + 1)) {
                 Thread {
                     var i = 0
@@ -51,7 +50,7 @@ class ExportResponses() : ContextMenuItemsProvider {
             }
         }
 
-        return listOf(cacheRuleEnum)
+        return listOf(exportResponses)
     }
 
     private fun export(requestResponse: HttpRequestResponse) {
@@ -62,11 +61,13 @@ class ExportResponses() : ContextMenuItemsProvider {
         var outputFile = if (path.split("/").last().contains(".")) "${path.reversed().split(".").drop(1).joinToString(".").reversed()}.${sha1(requestResponse.response().bodyToString())}.${path.split(".").last()}"
                         else "${path}.${sha1(requestResponse.response().bodyToString())}"
 
-        var responseFile = File(_settings.dataDirectory, outputFile)
+        val dataDir = _settings.getString(NameSnatcher.SETTING_DATA_DIRECTORY)
+
+        var responseFile = File(dataDir, outputFile)
         responseFile.getParentFile().mkdirs()
 
-        if (_settings.exportRequests) {
-            var requestFile = File(_settings.dataDirectory, "${path}.request.http")
+        if (_settings.getBoolean(NameSnatcher.SETTING_EXPORT_REQUEST)) {
+            var requestFile = File(dataDir, "${path}.request.http")
 
             if (!requestFile.exists())
                 requestFile.createNewFile()
@@ -80,8 +81,8 @@ class ExportResponses() : ContextMenuItemsProvider {
             
             responseFile.writeText(requestResponse.response().bodyToString())
 
-            if (_settings.exportResponseHeaders) {
-                var responseHeadersFile = File(_settings.dataDirectory, "${path}.responseHeaders.http")
+            if (_settings.getBoolean(NameSnatcher.SETTING_EXPORT_RESPONSE_HEADERS)) {
+                var responseHeadersFile = File(dataDir, "${path}.responseHeaders.http")
 
                 if (!responseHeadersFile.exists()) 
                     responseHeadersFile.createNewFile()

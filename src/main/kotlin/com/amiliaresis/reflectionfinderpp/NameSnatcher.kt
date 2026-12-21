@@ -6,11 +6,17 @@ import burp.api.montoya.extension.ExtensionUnloadingHandler;
 import burp.api.montoya.ui.menu.BasicMenuItem;
 import burp.api.montoya.ui.menu.Menu;
 import burp.api.montoya.ui.menu.MenuItem;
+import burp.api.montoya.ui.settings.SettingsPanel
+import burp.api.montoya.ui.settings.SettingsPanelBuilder
+import burp.api.montoya.ui.settings.SettingsPanelPersistence
+import burp.api.montoya.ui.settings.SettingsPanelSetting
+import burp.api.montoya.ui.settings.SettingsPanelWithData
 import javax.swing.SwingUtilities
 
-import com.amiliaresis.namesnatcher.*
+import com.amiliaresis.namesnatcher.exporters.*
 
 internal lateinit var _api: MontoyaApi
+internal lateinit var _settings: SettingsPanelWithData
 internal var _isUnloaded = false
 
 class NameSnatcher : BurpExtension, ExtensionUnloadingHandler {
@@ -18,27 +24,41 @@ class NameSnatcher : BurpExtension, ExtensionUnloadingHandler {
     companion object {
         const val name = "NameSnatcher"
         const val version = "v1.0.0"
+
+        const val SETTING_DATA_DIRECTORY = "Data Directory"
+        const val SETTING_EXPORT_REQUEST = "Export Responses > Include request"
+        const val SETTING_EXPORT_RESPONSE_HEADERS = "Export Responses > Include response headers"
+        const val SETTING_SCREENSHOT_HEIGHT = "Export Screenshots > Image height"
+        const val SETTING_SCREENSHOT_WIDTH = "Export Screenshots > Image width"
+        const val SETTING_SCREENSHOT_RENDER_DELAY_MS = "Export Screenshots > Render delay (ms)"
     }
 
     override fun initialize(api: MontoyaApi) {
         _api = api
         api.extension().setName(name)
-        api.logging().logToOutput("Loading $name $version")
 
-        val settingsItem = BasicMenuItem.basicMenuItem("Settings")
-            .withAction {
-                SwingUtilities.invokeLater(
-                    Runnable() {
-                        SettingsPanel()
-                    }
+        _settings = SettingsPanelBuilder.settingsPanel()
+            .withPersistence(SettingsPanelPersistence.USER_SETTINGS)
+            .withTitle("${name} Settings")
+            .withKeywords(name, "settings")
+            .withSettings(
+                SettingsPanelSetting.stringSetting(SETTING_DATA_DIRECTORY, "~/.NameSnatcher/"),
+                SettingsPanelSetting.booleanSetting(SETTING_EXPORT_REQUEST, false),
+                SettingsPanelSetting.booleanSetting(SETTING_EXPORT_RESPONSE_HEADERS, false),
+                SettingsPanelSetting.integerSetting(SETTING_SCREENSHOT_HEIGHT, 900),
+                SettingsPanelSetting.integerSetting(SETTING_SCREENSHOT_WIDTH, 1280),
+                SettingsPanelSetting.integerSetting(SETTING_SCREENSHOT_RENDER_DELAY_MS, 2500)
                 )
-            }
-        api.userInterface().menuBar().registerMenu(Menu.menu(name).withMenuItems(settingsItem))
-        PrintSettings()
+            .build()
+        
+        _api.userInterface().registerSettingsPanel(_settings);
 
         api.scanner().registerScanCheck(ExportRequestResponseFields())
         
         api.userInterface().registerContextMenuItemsProvider(ExportResponses())
+        api.userInterface().registerContextMenuItemsProvider(ExportScreenshots())
+
+        api.logging().logToOutput("$name $version loaded.")
     }
 
     override fun extensionUnloaded() {
