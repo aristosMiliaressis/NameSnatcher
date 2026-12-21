@@ -21,12 +21,13 @@ import kotlin.random.Random
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 import com.amiliaresis.namesnatcher.*
 
 class ExportRequestResponseFields(): ScanCheck {
 
-    internal val _paramLists = HashMap<String, File>()
+    internal val _paramLists = ConcurrentHashMap<String, File>()
     internal val _interestingParams = NameSnatcher::class.java.getResource("/interesting-params.txt").readText().split("\n")
 
     override fun activeAudit(baseRequestResponse: HttpRequestResponse, insertionPoint: AuditInsertionPoint): AuditResult {
@@ -135,6 +136,9 @@ class ExportRequestResponseFields(): ScanCheck {
         else ConsolidationAction.KEEP_BOTH
     }
 
+    // Burp runs passive checks on several threads; serialise the read-check-append so
+    // two threads can't both see a name as missing and write it twice.
+    @Synchronized
     private fun addIfNotExists(list: String, name: String) {
         if (!_paramLists[list]!!.exists())
             _paramLists[list]!!.createNewFile()
