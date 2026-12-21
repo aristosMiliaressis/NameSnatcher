@@ -46,7 +46,7 @@ class ExportRequestResponseFields(): ScanCheck {
             _paramLists["$dataDirectory/path-segments.txt"] = File("$dataDirectory/path-segments.txt")
         
         val path = request.pathWithoutQuery()
-        path.split("/").forEach { addIfNotExists("$dataDirectory/path-segments.txt", it) }
+        path.split("/").filter { it.isNotEmpty() }.forEach { addIfNotExists("$dataDirectory/path-segments.txt", it) }
 
         if (_paramLists["$dataDirectory/request-header-names.txt"] == null)
             _paramLists["$dataDirectory/request-header-names.txt"] = File("$dataDirectory/request-header-names.txt")
