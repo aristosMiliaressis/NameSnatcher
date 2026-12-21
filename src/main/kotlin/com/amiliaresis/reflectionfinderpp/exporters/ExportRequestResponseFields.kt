@@ -62,42 +62,36 @@ class ExportRequestResponseFields(): ScanCheck {
                         _paramLists["$dataDirectory/query-names.txt"] = File("$dataDirectory/query-names.txt")
                     
                     addIfNotExists("$dataDirectory/query-names.txt", param.name())
-                    break
                 }
                 HttpParameterType.BODY -> {
                     if (_paramLists["$dataDirectory/urlencoded-names.txt"] == null)
                         _paramLists["$dataDirectory/urlencoded-names.txt"] = File("$dataDirectory/urlencoded-names.txt")
                     
                     addIfNotExists("$dataDirectory/urlencoded-names.txt", param.name())
-                    break
                 }
                 HttpParameterType.JSON -> {
                     if (_paramLists["$dataDirectory/json-request-fields.txt"] == null)
                         _paramLists["$dataDirectory/json-request-fields.txt"] = File("$dataDirectory/json-request-fields.txt")
                     
                     addIfNotExists("$dataDirectory/json-request-fields.txt", param.name())
-                    break
                 }
                 HttpParameterType.XML -> {
                     if (_paramLists["$dataDirectory/xml-request-fields.txt"] == null)
                         _paramLists["$dataDirectory/xml-request-fields"] = File("$dataDirectory/xml-request-fields.txt")
                     
                     addIfNotExists("$dataDirectory/xml-request-fields.txt", param.name())
-                    break
                 }
                 HttpParameterType.COOKIE -> {
                     if (_paramLists["$dataDirectory/cookie-names.txt"] == null)
                         _paramLists["$dataDirectory/cookie-names.txt"] = File("$dataDirectory/cookie-names.txt")
                     
                     addIfNotExists("$dataDirectory/cookie-names.txt", param.name())
-                    break
                 }
                 HttpParameterType.MULTIPART_ATTRIBUTE -> {
                     if (_paramLists["$dataDirectory/multipart-names.txt"] == null)
                         _paramLists["$dataDirectory/multipart-names.txt"] = File("$dataDirectory/multipart-names.txt")
                     
                     addIfNotExists("$dataDirectory/multipart-names.txt", param.name())
-                    break
                 }
                 else -> {}
             }
