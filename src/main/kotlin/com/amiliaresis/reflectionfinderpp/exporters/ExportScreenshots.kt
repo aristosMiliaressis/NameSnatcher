@@ -20,10 +20,7 @@ import com.amiliaresis.namesnatcher.*
 class ExportScreenshots() : ContextMenuItemsProvider {
 
     companion object {
-        private const val DIALOG_WIDTH       = 1280
-        private const val DIALOG_HEIGHT      = 900
         private const val TAB_SELECT_DELAY   = 400
-        private const val RENDER_DELAY_MS    = 2500
     }
 
     override fun provideMenuItems(event: ContextMenuEvent): List<JMenuItem> {
@@ -92,7 +89,8 @@ class ExportScreenshots() : ContextMenuItemsProvider {
                     addWindowListener(object : WindowAdapter() {
                         override fun windowClosed(e: WindowEvent) = closed.countDown()
                     })
-                    setSize(DIALOG_WIDTH, DIALOG_HEIGHT)
+                    setSize(_settings.getInteger(NameSnatcher.SETTING_SCREENSHOT_WIDTH),
+                            _settings.getInteger(NameSnatcher.SETTING_SCREENSHOT_HEIGHT))
                     layout = BorderLayout()
                     add(editorComponent, BorderLayout.CENTER)
                     add(JLabel("  Rendering response… screenshot will be taken automatically.")
@@ -108,7 +106,7 @@ class ExportScreenshots() : ContextMenuItemsProvider {
                         if (!found) _api.logging().logToOutput("Render tab not found — capturing active tab.")
                     }
 
-                    Timer(RENDER_DELAY_MS) {
+                    Timer(_settings.getInteger(NameSnatcher.SETTING_SCREENSHOT_RENDER_DELAY_MS)) {
                         runCatching {
                             check(editorComponent.isShowing) { "Component not visible" }
 
