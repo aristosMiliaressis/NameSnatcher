@@ -12,12 +12,24 @@ import burp.api.montoya.ui.settings.SettingsPanelPersistence
 import burp.api.montoya.ui.settings.SettingsPanelSetting
 import burp.api.montoya.ui.settings.SettingsPanelWithData
 import javax.swing.SwingUtilities
+import java.io.File
 
 import com.amiliaresis.namesnatcher.exporters.*
 
 internal lateinit var _api: MontoyaApi
 internal lateinit var _settings: SettingsPanelWithData
 internal var _isUnloaded = false
+
+/** The configured data directory, with a leading `~` expanded to the user's home directory. */
+internal fun configuredDataDirectory(): File {
+    val dir = _settings.getString(NameSnatcher.SETTING_DATA_DIRECTORY)
+    val home = System.getProperty("user.home")
+    return when {
+        dir == "~" -> File(home)
+        dir.startsWith("~/") || dir.startsWith("~\\") -> File(home, dir.substring(2))
+        else -> File(dir)
+    }
+}
 
 class NameSnatcher : BurpExtension, ExtensionUnloadingHandler {
 

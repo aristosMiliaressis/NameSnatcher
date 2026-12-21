@@ -39,7 +39,7 @@ class ExportRequestResponseFields(): ScanCheck {
         val request = baseRequestResponse.request()
         val interestingObservedParams = mutableListOf<String>()
 
-        var dataDirectory =  File(_settings.getString(NameSnatcher.SETTING_DATA_DIRECTORY), _api.project().name() + "/" + request.httpService().host())
+        var dataDirectory =  File(configuredDataDirectory(), _api.project().name() + "/" + request.httpService().host())
         dataDirectory.mkdirs()
 
         if (_paramLists["$dataDirectory/path-segments.txt"] == null)

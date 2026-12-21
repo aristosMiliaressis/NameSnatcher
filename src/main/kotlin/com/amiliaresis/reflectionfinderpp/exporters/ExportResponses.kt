@@ -61,7 +61,7 @@ class ExportResponses() : ContextMenuItemsProvider {
         var outputFile = if (path.split("/").last().contains(".")) "${path.reversed().split(".").drop(1).joinToString(".").reversed()}.${sha1(requestResponse.response().bodyToString())}.${path.split(".").last()}"
                         else "${path}.${sha1(requestResponse.response().bodyToString())}"
 
-        val dataDir = _settings.getString(NameSnatcher.SETTING_DATA_DIRECTORY)
+        val dataDir = configuredDataDirectory()
 
         var responseFile = File(dataDir, outputFile)
         responseFile.getParentFile().mkdirs()
