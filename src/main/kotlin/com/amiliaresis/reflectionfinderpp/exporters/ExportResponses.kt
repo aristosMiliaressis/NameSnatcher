@@ -72,14 +72,14 @@ class ExportResponses() : ContextMenuItemsProvider {
             if (!requestFile.exists())
                 requestFile.createNewFile()
 
-            requestFile.writeText(requestResponse.request().toString())
+            requestFile.writeBytes(requestResponse.request().toByteArray().getBytes())
         }
 
         if (requestResponse.hasResponse()) {
             if (!responseFile.exists()) 
                 responseFile.createNewFile()
             
-            responseFile.writeText(requestResponse.response().bodyToString())
+            responseFile.writeBytes(requestResponse.response().body().getBytes())
 
             if (_settings.getBoolean(NameSnatcher.SETTING_EXPORT_RESPONSE_HEADERS)) {
                 var responseHeadersFile = File(dataDir, "${path}.responseHeaders.http")
