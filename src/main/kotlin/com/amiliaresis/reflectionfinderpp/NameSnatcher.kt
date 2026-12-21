@@ -31,6 +31,20 @@ internal fun configuredDataDirectory(): File {
     }
 }
 
+/**
+ * Maps a request path (plus any suffix) to a file under [base]. `.` and `..` segments are escaped,
+ * so exporting a request such as `GET /../../etc/passwd` can't write outside the data directory.
+ */
+internal fun fileUnder(base: File, requestPath: String): File {
+    val relative = requestPath.split('/', '\\')
+        .joinToString("/") { if (it == "." || it == "..") it.replace(".", "%2e") else it }
+    val file = File(base, relative)
+    require(file.canonicalFile.toPath().startsWith(base.canonicalFile.toPath())) {
+        "Refusing to write outside $base: $requestPath"
+    }
+    return file
+}
+
 class NameSnatcher : BurpExtension, ExtensionUnloadingHandler {
 
     companion object {

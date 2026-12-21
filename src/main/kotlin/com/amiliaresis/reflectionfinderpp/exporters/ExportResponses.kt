@@ -63,11 +63,11 @@ class ExportResponses() : ContextMenuItemsProvider {
 
         val dataDir = configuredDataDirectory()
 
-        var responseFile = File(dataDir, outputFile)
+        var responseFile = fileUnder(dataDir, outputFile)
         responseFile.getParentFile().mkdirs()
 
         if (_settings.getBoolean(NameSnatcher.SETTING_EXPORT_REQUEST)) {
-            var requestFile = File(dataDir, "${path}.request.http")
+            var requestFile = fileUnder(dataDir, "${path}.request.http")
 
             if (!requestFile.exists())
                 requestFile.createNewFile()
@@ -82,7 +82,7 @@ class ExportResponses() : ContextMenuItemsProvider {
             responseFile.writeBytes(requestResponse.response().body().getBytes())
 
             if (_settings.getBoolean(NameSnatcher.SETTING_EXPORT_RESPONSE_HEADERS)) {
-                var responseHeadersFile = File(dataDir, "${path}.responseHeaders.http")
+                var responseHeadersFile = fileUnder(dataDir, "${path}.responseHeaders.http")
 
                 if (!responseHeadersFile.exists()) 
                     responseHeadersFile.createNewFile()

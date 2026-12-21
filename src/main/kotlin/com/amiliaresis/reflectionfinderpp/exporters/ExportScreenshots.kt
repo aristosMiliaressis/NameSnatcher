@@ -53,7 +53,7 @@ class ExportScreenshots() : ContextMenuItemsProvider {
         
         var filename = "${requestResponse.request().pathWithoutQuery()}.${sha1(response.bodyToString())}.png"
 
-        var screenshotFile = File(configuredDataDirectory(), filename)
+        var screenshotFile = fileUnder(configuredDataDirectory(), filename)
         
         screenshotFile.getParentFile().mkdirs()
 
