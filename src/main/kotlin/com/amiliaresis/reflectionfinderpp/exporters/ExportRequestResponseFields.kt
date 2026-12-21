@@ -115,7 +115,8 @@ class ExportRequestResponseFields(): ScanCheck {
 
             
             if (baseRequestResponse.response().mimeType() == MimeType.XML) {
-                val xmlMatches = Regex("<([^> ]+)[ >]").findAll(responseBody)
+                // Element names only: skips closing tags, <?xml ?>, <!-- -->, <!DOCTYPE> and the "/" of <foo/>
+                val xmlMatches = Regex("<([A-Za-z_][\\w.:-]*)[\\s/>]").findAll(responseBody)
                 if (_paramLists["$dataDirectory/response-xml-fields.txt"] == null && xmlMatches.any())
                     _paramLists["$dataDirectory/response-xml-fields.txt"] = File("$dataDirectory/response-xml-fields.txt")
                 xmlMatches.forEach { addIfNotExists("$dataDirectory/response-xml-fields.txt", it.groups[1]?.value!!)}
