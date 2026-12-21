@@ -36,6 +36,7 @@ class NameSnatcher : BurpExtension, ExtensionUnloadingHandler {
     override fun initialize(api: MontoyaApi) {
         _api = api
         api.extension().setName(name)
+        api.extension().registerUnloadingHandler(this)
 
         _settings = SettingsPanelBuilder.settingsPanel()
             .withPersistence(SettingsPanelPersistence.USER_SETTINGS)
