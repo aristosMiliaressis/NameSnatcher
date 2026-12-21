@@ -77,7 +77,7 @@ class ExportRequestResponseFields(): ScanCheck {
                 }
                 HttpParameterType.XML -> {
                     if (_paramLists["$dataDirectory/xml-request-fields.txt"] == null)
-                        _paramLists["$dataDirectory/xml-request-fields"] = File("$dataDirectory/xml-request-fields.txt")
+                        _paramLists["$dataDirectory/xml-request-fields.txt"] = File("$dataDirectory/xml-request-fields.txt")
                     
                     addIfNotExists("$dataDirectory/xml-request-fields.txt", param.name())
                 }
